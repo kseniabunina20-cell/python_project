@@ -1,9 +1,27 @@
+import json
+import os
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel
 
 from booking_manager import BookingManager
 
-manager = BookingManager(["A", "B"])
+BASE_DIR = Path(__file__).resolve().parent
+CONFIG_PATH = Path(
+    os.environ.get(
+        "APP_CONFIG",
+        BASE_DIR / "examples" / "config.json",
+    )
+)
+
+if not CONFIG_PATH.is_absolute():
+    CONFIG_PATH = BASE_DIR / CONFIG_PATH
+
+with CONFIG_PATH.open(encoding="utf-8") as config_file:
+    config = json.load(config_file)
+
+manager = BookingManager(config["rooms"])
 
 app = FastAPI(title="Meeting Room Booking API")
 
