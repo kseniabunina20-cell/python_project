@@ -1,0 +1,139 @@
+from fastapi.testclient import TestClient
+
+from app import app, manager
+
+client = TestClient(app)
+
+
+def setup_function():
+    """Очищает состояние перед каждым тестом."""
+    manager.bookings.clear()
+    manager.used_ids.clear()
+
+
+def test_create_booking_api():
+    response = client.post(
+        "/bookings",
+        json={"id": "b1", "room": "A", "start": 10, "end": 12},
+    )
+
+    assert response.status_code == 201
+    assert response.json() == {"id": "b1"}
+
+
+def test_get_state_api():
+    client.post(
+        "/bookings",
+        json={"id": "b1", "room": "A", "start": 10, "end": 12},
+    )
+
+    response = client.get("/state")
+
+    assert response.status_code == 200
+    assert response.json() == {"active_ids": ["b1"]}
+
+
+def test_cancel_booking_api():
+    client.post(
+        "/bookings",
+        json={"id": "b1", "room": "A", "start": 10, "end": 12},
+    )
+
+    response = client.delete("/bookings/b1")
+
+    assert response.status_code == 204
+    assert response.content == b""
+
+
+def test_duplicate_id_api():
+    client.post(
+        "/bookings",
+        json={"id": "b1", "room": "A", "start": 10, "end": 12},
+    )
+
+    response = client.post(
+        "/bookings",
+        json={"id": "b1", "room": "B", "start": 12, "end": 14},
+    )
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "duplicate_id"}
+
+
+def test_unknown_room_api():
+    response = client.post(
+        "/bookings",
+        json={"id": "b1", "room": "C", "start": 10, "end": 12},
+    )
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "unknown_room"}
+
+
+def test_invalid_interval_api():
+    response = client.post(
+        "/bookings",
+        json={"id": "b1", "room": "A", "start": 15, "end": 10},
+    )
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "invalid_interval"}
+
+
+def test_overlap_api():
+    client.post(
+        "/bookings",
+        json={"id": "b1", "room": "A", "start": 10, "end": 12},
+    )
+
+    response = client.post(
+        "/bookings",
+        json={"id": "b2", "room": "A", "start": 11, "end": 13},
+    )
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "overlap"}
+
+
+def test_cancel_inactive_booking_api():
+    response = client.delete("/bookings/b1")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "not_active"}
+
+
+def test_missing_field_api():
+    response = client.post(
+        "/bookings",
+        json={"id": "b1", "room": "A", "start": 10},
+    )
+
+    assert response.status_code == 422
+
+
+def test_malformed_json_api():
+    response = client.post(
+        "/bookings",
+        content='{"id": "b1", "room": ',
+        headers={"Content-Type": "application/json"},
+    )
+
+    assert response.status_code == 422
+
+
+def test_state_unchanged_after_rejected_booking():
+    client.post(
+        "/bookings",
+        json={"id": "b1", "room": "A", "start": 10, "end": 12},
+    )
+
+    response = client.post(
+        "/bookings",
+        json={"id": "b2", "room": "A", "start": 11, "end": 13},
+    )
+
+    assert response.status_code == 409
+
+    state_response = client.get("/state")
+
+    assert state_response.json() == {"active_ids": ["b1"]}
