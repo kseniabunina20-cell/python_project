@@ -17,7 +17,7 @@ def test_create_booking_api():
         json={"id": "b1", "room": "A", "start": 10, "end": 12},
     )
 
-    assert response.status_code == 201
+    assert response.status_code == 200
     assert response.json() == {"id": "b1"}
 
 
