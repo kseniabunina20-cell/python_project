@@ -137,3 +137,31 @@ def test_state_unchanged_after_rejected_booking():
     state_response = client.get("/state")
 
     assert state_response.json() == {"active_ids": ["b1"]}
+
+
+def test_empty_id_api():
+    response = client.post(
+        "/bookings",
+        json={
+            "id": "",
+            "room": "A",
+            "start": 10,
+            "end": 12,
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_invalid_id_characters_api():
+    response = client.post(
+        "/bookings",
+        json={
+            "id": "бронь!",
+            "room": "A",
+            "start": 10,
+            "end": 12,
+        },
+    )
+
+    assert response.status_code == 422

@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from booking_manager import BookingManager
 
@@ -27,7 +27,7 @@ app = FastAPI(title="Meeting Room Booking API")
 
 
 class BookingRequest(BaseModel):
-    id: str
+    id: str = Field(pattern=r"^[a-zA-Z0-9_-]+$")
     room: str
     start: int
     end: int
@@ -71,3 +71,4 @@ def cancel_booking(booking_id: str):
         raise HTTPException(status_code=404, detail=error)
 
     return Response(status_code=204)
+
