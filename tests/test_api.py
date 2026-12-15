@@ -207,3 +207,25 @@ def test_boolean_end_is_rejected():
     )
 
     assert response.status_code == 422
+
+
+def test_rejected_booking_id_can_be_reused():
+    client.post(
+        "/bookings",
+        json={"id": "b1", "room": "A", "start": 10, "end": 12},
+    )
+
+    rejected_response = client.post(
+        "/bookings",
+        json={"id": "b2", "room": "A", "start": 11, "end": 13},
+    )
+
+    assert rejected_response.status_code == 409
+
+    retry_response = client.post(
+        "/bookings",
+        json={"id": "b2", "room": "B", "start": 10, "end": 12},
+    )
+
+    assert retry_response.status_code == 201
+    assert retry_response.json() == {"id": "b2"}
