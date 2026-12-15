@@ -165,3 +165,45 @@ def test_invalid_id_characters_api():
     )
 
     assert response.status_code == 422
+
+
+def test_float_start_is_rejected():
+    response = client.post(
+        "/bookings",
+        json={
+            "id": "b_float",
+            "room": "A",
+            "start": 10.5,
+            "end": 12,
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_string_start_is_rejected():
+    response = client.post(
+        "/bookings",
+        json={
+            "id": "b_string",
+            "room": "A",
+            "start": "10",
+            "end": 12,
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_boolean_end_is_rejected():
+    response = client.post(
+        "/bookings",
+        json={
+            "id": "b_boolean",
+            "room": "A",
+            "start": 10,
+            "end": True,
+        },
+    )
+
+    assert response.status_code == 422
