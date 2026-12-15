@@ -1,3 +1,7 @@
+import os
+import subprocess
+import sys
+
 from fastapi.testclient import TestClient
 
 from app import app, manager
@@ -292,3 +296,41 @@ def test_complete_booking_scenario():
     assert final_state.json() == {
         "active_ids": ["b3", "b4", "b5"],
     }
+
+
+def test_app_config_environment_variable(tmp_path):
+    """Проверяет загрузку комнат из файла APP_CONFIG."""
+
+    config_path = tmp_path / "config.json"
+    config_path.write_text(
+        '{"rooms": ["A"]}',
+        encoding="utf-8",
+    )
+
+    project_dir = os.path.dirname(os.path.dirname(__file__))
+    env = os.environ.copy()
+    env["APP_CONFIG"] = str(config_path)
+
+    script = """
+from fastapi.testclient import TestClient
+from app import app
+
+client = TestClient(app)
+response = client.post(
+    "/bookings",
+    json={"id": "b1", "room": "B", "start": 10, "end": 12},
+)
+
+assert response.status_code == 404
+assert response.json() == {"detail": "unknown_room"}
+"""
+
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=project_dir,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
