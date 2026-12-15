@@ -229,3 +229,22 @@ def test_rejected_booking_id_can_be_reused():
 
     assert retry_response.status_code == 201
     assert retry_response.json() == {"id": "b2"}
+
+
+def test_cancelled_booking_id_cannot_be_reused():
+    create_response = client.post(
+        "/bookings",
+        json={"id": "b1", "room": "A", "start": 10, "end": 12},
+    )
+    assert create_response.status_code == 201
+
+    cancel_response = client.delete("/bookings/b1")
+    assert cancel_response.status_code == 204
+
+    retry_response = client.post(
+        "/bookings",
+        json={"id": "b1", "room": "B", "start": 10, "end": 12},
+    )
+
+    assert retry_response.status_code == 409
+    assert retry_response.json() == {"detail": "duplicate_id"}
