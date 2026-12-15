@@ -7,8 +7,8 @@ class BookingManager:
         self.used_ids = set()
 
     def get_active_ids(self) -> list[str]:
-        """Возвращает список активных бронирований."""
-        return list(self.bookings.keys())
+        """Возвращает отсортированный список активных бронирований."""
+        return sorted(self.bookings.keys())
 
     def create_booking(
         self,
